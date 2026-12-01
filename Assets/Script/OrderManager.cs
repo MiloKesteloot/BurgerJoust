@@ -138,6 +138,8 @@ public class OrderManager : MonoBehaviour
         ordersCompleted++;
         UpdateCounterText();
 
+        if (StarManager.Instance != null) StarManager.Instance.GainStar();
+
         foreach (GameObject go in caughtOnStick)
         {
             if (go != null) Destroy(go);

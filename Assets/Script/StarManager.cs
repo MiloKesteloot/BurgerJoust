@@ -23,6 +23,7 @@ public class StarManager : MonoBehaviour
     private int stars;
     private bool gameOver;
     private Color[] originalColors;
+    private Sprite[] originalSprites;
     private Coroutine flashRoutine;
 
     private void Awake()
@@ -30,8 +31,23 @@ public class StarManager : MonoBehaviour
         Instance = this;
         stars = starImages.Count;
         originalColors = new Color[starImages.Count];
+        originalSprites = new Sprite[starImages.Count];
         for (int i = 0; i < starImages.Count; i++)
+        {
             originalColors[i] = starImages[i].color;
+            originalSprites[i] = starImages[i].sprite;
+        }
+    }
+
+    // Restores one star, up to the starting count.
+    public void GainStar()
+    {
+        if (gameOver || stars >= starImages.Count) return;
+
+        Image regained = starImages[stars]; // refill from the left
+        regained.sprite = originalSprites[stars];
+        regained.enabled = true;
+        stars++;
     }
 
     private void OnDestroy()

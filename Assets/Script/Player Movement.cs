@@ -1,25 +1,31 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+// Horizontal movement plus jumping. Hold up to jump (and keep bouncing while held);
+// up also floats you (fall slower / jump higher), down dives (fall faster / jump shorter).
 public class PlayerMovement : MonoBehaviour
 {
-    InputActionAsset InputAction;
+    [SerializeField] private float moveSpeed = 20f;
+
+    [Header("Jump")]
+    [SerializeField] private float jumpSpeed = 9f;
+    [SerializeField] private float baseGravityScale = 2f;
+    [Tooltip("Gravity multiplier while holding up (lower = floatier).")]
+    [SerializeField] private float holdUpGravity = 0.5f;
+    [Tooltip("Gravity multiplier while holding down (higher = faster fall).")]
+    [SerializeField] private float holdDownGravity = 2f;
 
     private InputAction moveAction;
-
-    private float moveSpeed = 20f;
     private Vector2 moveAmt;
     private Rigidbody2D rb;
+    private readonly ContactPoint2D[] contacts = new ContactPoint2D[8];
 
-
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         moveAction = InputSystem.actions.FindAction("Move");
         rb = GetComponent<Rigidbody2D>();
     }
 
-    // Update is called once per frame
     void Update()
     {
         moveAmt = moveAction.ReadValue<Vector2>();
@@ -27,11 +33,31 @@ public class PlayerMovement : MonoBehaviour
 
     private void FixedUpdate()
     {
-        Move();
-    }   
+        float vertical = moveAmt.y;
+        float gravityMul = vertical > 0.5f ? holdUpGravity : vertical < -0.5f ? holdDownGravity : 1f;
+        rb.gravityScale = baseGravityScale * gravityMul;
 
-    private void Move()
+        Vector2 velocity = rb.linearVelocity;
+        velocity.x = moveAmt.x * moveSpeed;
+
+        // Holding up jumps, and keeps bouncing on each landing while held.
+        if (vertical > 0.5f && velocity.y <= 0.01f && IsGrounded())
+        {
+            velocity.y = jumpSpeed;
+        }
+
+        rb.linearVelocity = velocity;
+    }
+
+    private bool IsGrounded()
     {
-        rb.MovePosition(rb.position + new Vector2(moveAmt.x * moveSpeed * Time.fixedDeltaTime, 0));
+        int count = rb.GetContacts(contacts);
+        for (int i = 0; i < count; i++)
+        {
+            // Normals point away from the other collider, so ground pushes us up.
+            if (!contacts[i].collider.isTrigger && !contacts[i].otherCollider.isTrigger && contacts[i].normal.y > 0.5f)
+                return true;
+        }
+        return false;
     }
 }
