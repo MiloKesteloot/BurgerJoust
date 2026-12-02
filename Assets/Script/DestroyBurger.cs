@@ -46,7 +46,9 @@ public class DestroyBurger : MonoBehaviour
 
         if (other.CompareTag("Floor"))
         {
-            Destroy(gameObject);
+            // Bounce: send it back upward at the same angle.
+            Vector2 v = rb.linearVelocity;
+            if (v.y < 0f) rb.linearVelocity = new Vector2(v.x, -v.y);
             return;
         }
 
@@ -70,6 +72,10 @@ public class DestroyBurger : MonoBehaviour
         rb.linearVelocity = Vector2.zero;
         rb.bodyType = RigidbodyType2D.Kinematic;
         foreach (Collider2D c in GetComponents<Collider2D>()) c.enabled = false;
+
+        // Skewered food doesn't fly anymore.
+        Transform wings = transform.Find("Wings");
+        if (wings != null) Destroy(wings.gameObject);
 
         joust.Skewer(transform);
 

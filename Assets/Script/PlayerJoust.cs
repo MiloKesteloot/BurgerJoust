@@ -17,6 +17,16 @@ public class PlayerJoust : MonoBehaviour
     [Tooltip("Width and depth of the hitbox below the player.")]
     [SerializeField] private Vector2 hitboxSize = new Vector2(0.6f, 1.2f);
 
+    [Header("Thrust animation")]
+    [Tooltip("Lance Z rotation while thrusting. 180 = tip pointing straight down.")]
+    [SerializeField] private float thrustAngle = 180f;
+    [Tooltip("World distance the lance shoots out toward its tip.")]
+    [SerializeField] private float thrustDistance = 0.7f;
+    [Tooltip("Seconds to reach full extension.")]
+    [SerializeField] private float thrustOutTime = 0.08f;
+    [Tooltip("Seconds at the end of the stab spent pulling back.")]
+    [SerializeField] private float retractTime = 0.15f;
+
     [Header("Skewer stack")]
     [Tooltip("World distance along the lance from its pivot to the first caught item.")]
     [SerializeField] private float stackStart = 0.6f;
@@ -66,6 +76,9 @@ public class PlayerJoust : MonoBehaviour
     private void Start()
     {
         stabAction = InputSystem.actions.FindAction("Jump");
+
+        SpriteRenderer lanceSprite = lance != null ? lance.GetComponent<SpriteRenderer>() : null;
+        SpearHint.Show(lanceSprite != null ? lanceSprite.sprite : null);
     }
 
     private void Update()
@@ -80,23 +93,43 @@ public class PlayerJoust : MonoBehaviour
         hitbox.enabled = stabbing;
         // The lance only has a hitbox mid-stab, so food can't splat on it otherwise.
         foreach (Collider2D c in lanceColliders) c.enabled = stabbing;
-        PoseLance(stabbing);
+        AnimateThrust();
+
+        SpearHint.SetReady(Time.time >= nextStabTime);
     }
 
-    // Flip the lance to point down while stabbing, back up otherwise.
-    private void PoseLance(bool down)
+    // Snap the lance to point straight down and thrust it downward, hold,
+    // then pull it back to its rest pose.
+    private void AnimateThrust()
     {
         if (lance == null) return;
-        if (down)
+
+        float extend = 0f;
+        if (IsStabbing)
         {
-            lance.localPosition = new Vector3(lanceRestPos.x, -lanceRestPos.y, lanceRestPos.z);
-            lance.localRotation = lanceRestRot * Quaternion.Euler(0f, 0f, 180f);
+            float elapsed = stabDuration - (stabEndTime - Time.time);
+            float remaining = stabEndTime - Time.time;
+            if (elapsed < thrustOutTime)
+            {
+                float k = elapsed / thrustOutTime;
+                extend = 1f - (1f - k) * (1f - k); // ease out: snappy jab
+            }
+            else if (remaining < retractTime)
+            {
+                extend = remaining / retractTime;
+            }
+            else
+            {
+                extend = 1f;
+            }
         }
-        else
-        {
-            lance.localPosition = lanceRestPos;
-            lance.localRotation = lanceRestRot;
-        }
+
+        // Snap straight down for the whole stab, back to the resting angle otherwise.
+        lance.localRotation = IsStabbing ? Quaternion.Euler(0f, 0f, thrustAngle) : lanceRestRot;
+
+        Transform parent = lance.parent;
+        Vector3 restWorld = parent != null ? parent.TransformPoint(lanceRestPos) : lanceRestPos;
+        lance.position = restWorld + Vector3.down * (thrustDistance * extend);
     }
 
     // The stab hitbox and the (stabbing) lance both skewer food.

@@ -1,10 +1,9 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Tracks the player's stars. Losing the last one reloads the scene.
+// Tracks the player's stars. Losing the last one shows the game over screen.
 public class StarManager : MonoBehaviour
 {
     public static StarManager Instance { get; private set; }
@@ -59,23 +58,21 @@ public class StarManager : MonoBehaviour
     {
         if (gameOver || stars <= 0) return;
 
+        // Immunity frames: no further star loss while the stars are still flashing.
+        if (flashRoutine != null) return;
+
         stars--;
         Image lost = starImages[stars]; // remove from the right
         if (emptyStarSprite != null) lost.sprite = emptyStarSprite;
         else lost.enabled = false;
 
         // Flash stars red
-        if (flashRoutine != null)
-        {
-            StopCoroutine(flashRoutine);
-            SetStarColors(false);
-        }
         flashRoutine = StartCoroutine(Flash());
 
         if (stars <= 0)
         {
             gameOver = true;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            GameOverScreen.Show();
         }
     }
 
@@ -84,9 +81,9 @@ public class StarManager : MonoBehaviour
         for (int i = 0; i < flashCount; i++)
         {
             SetStarColors(true);
-            yield return new WaitForSeconds(flashInterval);
+            yield return new WaitForSecondsRealtime(flashInterval);
             SetStarColors(false);
-            yield return new WaitForSeconds(flashInterval);
+            yield return new WaitForSecondsRealtime(flashInterval);
         }
         flashRoutine = null;
     }

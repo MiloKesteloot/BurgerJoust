@@ -3,6 +3,7 @@ using UnityEngine.InputSystem;
 
 // Horizontal movement plus jumping. Hold up to jump (and keep bouncing while held);
 // up also floats you (fall slower / jump higher), down dives (fall faster / jump shorter).
+[RequireComponent(typeof(Rigidbody2D))]
 public class PlayerMovement : MonoBehaviour
 {
     [SerializeField] private float moveSpeed = 20f;

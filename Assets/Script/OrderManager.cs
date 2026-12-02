@@ -111,6 +111,15 @@ public class OrderManager : MonoBehaviour
         }
     }
 
+    // Round 1 is the first order; each completed order advances the round.
+    public int Round => ordersCompleted + 1;
+
+    // True if the current order still has an uncollected slot for this sprite.
+    public bool IsStillNeeded(Sprite sprite)
+    {
+        return sprite != null && slots.Exists(slot => !slot.collected && slot.sprite == sprite);
+    }
+
     // Called by DestroyBurger when an ingredient sticks to the joust.
     public void IngredientCaught(GameObject ingredient, Sprite sprite)
     {
