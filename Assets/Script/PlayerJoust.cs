@@ -76,6 +76,8 @@ public class PlayerJoust : MonoBehaviour
     private void Start()
     {
         stabAction = InputSystem.actions.FindAction("Jump");
+        // Enable explicitly: with Domain Reload off, project-wide actions aren't always enabled yet.
+        stabAction?.Enable();
 
         SpriteRenderer lanceSprite = lance != null ? lance.GetComponent<SpriteRenderer>() : null;
         SpearHint.Show(lanceSprite != null ? lanceSprite.sprite : null);

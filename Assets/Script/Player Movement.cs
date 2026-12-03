@@ -24,6 +24,8 @@ public class PlayerMovement : MonoBehaviour
     void Start()
     {
         moveAction = InputSystem.actions.FindAction("Move");
+        // Enable explicitly: with Domain Reload off, project-wide actions aren't always enabled yet.
+        moveAction.Enable();
         rb = GetComponent<Rigidbody2D>();
     }
 
